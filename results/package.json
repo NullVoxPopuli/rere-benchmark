@@ -42,10 +42,10 @@
     "nvp.ui": "^0.9.1"
   },
   "devDependencies": {
-    "@babel/core": "7.29.7",
+    "@babel/core": "8.1.4",
     "@babel/plugin-transform-runtime": "7.29.7",
     "@babel/plugin-transform-typescript": "7.29.7",
-    "@babel/runtime": "7.29.7",
+    "@babel/runtime": "7.29.10",
     "@ember/app-tsconfig": "2.0.0",
     "@embroider/core": "4.6.2",
     "@glint/ember-tsc": "1.8.12",
@@ -62,7 +62,7 @@
     "prettier": "3.9.5",
     "prettier-plugin-ember-template-tag": "2.1.7",
     "typescript": "6.0.3",
-    "vite": "8.1.5",
+    "vite": "8.1.6",
     "vite-plugin-full-reload": "^1.2.0"
   },
   "engines": {
