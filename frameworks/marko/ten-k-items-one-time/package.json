@@ -10,11 +10,11 @@
   },
   "dependencies": {
     "common": "link:../../../common",
-    "marko": "^6.4.0"
+    "marko": "^6.5.5"
   },
   "devDependencies": {
-    "@marko/compiler": "^5.42.10",
-    "@marko/vite": "^6.1.13",
+    "@marko/compiler": "^5.44.1",
+    "@marko/vite": "^6.1.15",
     "vite": "^8.1.1"
   }
 }
