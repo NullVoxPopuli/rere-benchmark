@@ -368,7 +368,9 @@ pnpm experiment experiments/ember-example.json
 
 The config names one framework and a list of builds. Each build has a `label` and
 one source: a `ref` (a branch, tag, or sha in `repo`) or a `pr` (a link, or
-`owner/repo#number`).
+`owner/repo#number`). A build can also have its own `repo` for its `ref`, and
+`setup` commands that run from the repo root after its tarball is installed.
+The runner undoes changes to `frameworks/<framework>` after the build's bench.
 
 ```json
 {
@@ -398,6 +400,8 @@ one source: a `ref` (a branch, tag, or sha in `repo`) or a `pr` (a link, or
 | `bench.headless` | `true` | |
 | `bench.uncapped` | `false` | `--uncapped`: no frame rate limit |
 | `bench.timeout` | `60000` | |
+| `builds[].repo` | `repo` | where this build's `ref` comes from |
+| `builds[].setup` | `[]` | shell commands, run from the repo root before this build's bench |
 
 All builds finish before the first bench starts, so a broken build stops the
 experiment before it takes any bench time. Clones and tarballs stay in
