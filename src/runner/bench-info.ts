@@ -270,7 +270,9 @@ function benchesNamed(names: string[], source: string) {
   if (unknown.length > 0) {
     clack.log.warn(
       `Bench names from ${source} that do not exist (skipped):\n` +
-        unknown.map((name) => `  ${name}`).join('\n'),
+        unknown.map((name) => `  ${name}`).join('\n') +
+        `\n\nBench names (quote them for the shell):\n` +
+        benchmarks.map((bench) => `  '${bench.name}'`).join('\n'),
     );
   }
 
