@@ -14,7 +14,13 @@
   },
   "builds": [
     { "label": "main", "ref": "main" },
-    { "label": "scheduler", "pr": "https://github.com/emberjs/ember.js/pull/21655" },
-    { "label": "perf-spike", "pr": "https://github.com/emberjs/ember.js/pull/21520" }
+    {
+      "label": "scheduler",
+      "pr": "https://github.com/emberjs/ember.js/pull/21655"
+    },
+    {
+      "label": "perf-spike",
+      "pr": "https://github.com/emberjs/ember.js/pull/21520"
+    }
   ]
 }
