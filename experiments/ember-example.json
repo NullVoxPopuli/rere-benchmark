@@ -1,0 +1,21 @@
+{
+  "name": "ember-example",
+  "framework": "ember",
+  "repo": "https://github.com/emberjs/ember.js",
+  "build": ["pnpm install --frozen-lockfile", "pnpm build", "pnpm pack"],
+  "tarball": "ember-source-*.tgz",
+  "bench": {
+    "benches": ["all"],
+    "cpuThrottle": 4,
+    "count": 10,
+    "headless": true,
+    "timeout": 300000
+  },
+  "builds": [
+    { "label": "main", "ref": "main" },
+    {
+      "label": "scheduler",
+      "pr": "https://github.com/emberjs/ember.js/pull/21655"
+    }
+  ]
+}

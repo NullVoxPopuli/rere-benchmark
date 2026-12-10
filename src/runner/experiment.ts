@@ -1,0 +1,294 @@
+/**
+ * `pnpm experiment <config.json>`
+ *
+ * Builds one framework from several git refs or PRs, benchmarks each build,
+ * and saves each run as its own experiment,
+ * `results/public/experiments/<name>-<label>.json`.
+ *
+ * See `experiments/ember-example.json` for a config, and the README for
+ * what each field does.
+ *
+ * All builds finish before the first bench, so a broken build stops the
+ * experiment before any machine time goes to benchmarks.
+ *
+ * Deliberately does not import arg.ts (directly or via repo.ts): importing
+ * it prints the runner's flag table for the flags of *this* process.
+ */
+import assert from 'node:assert';
+import { existsSync } from 'node:fs';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+import * as clack from '@clack/prompts';
+import { $ } from 'execa';
+
+interface BuildConfig {
+  /**
+   * Names the result file and shows as the framework's variant
+   * in the results app.
+   */
+  label: string;
+  /** A branch, tag, or sha in `repo`. */
+  ref?: string;
+  /** A PR link, or `owner/repo#number`. Its repo may differ from `repo`. */
+  pr?: string;
+}
+
+interface ExperimentConfig {
+  name: string;
+  framework: string;
+  /** The repo that `ref` builds come from. */
+  repo?: string;
+  /** Shell commands, run in order in the checkout. The last one must leave a tarball. */
+  build: string[];
+  /** Where the tarball is, relative to the checkout. */
+  tarball?: string;
+  bench?: {
+    benches?: string[];
+    cpuThrottle?: number;
+    count?: number;
+    headless?: boolean;
+    timeout?: number;
+  };
+  builds: BuildConfig[];
+}
+
+interface Source {
+  repoUrl: string;
+  refspec: string;
+  pr?: { number: number; url: string };
+}
+
+const CACHE = path.resolve('.experiments');
+const RESULTS_DIR = 'results/public/results';
+const EXPERIMENTS_DIR = 'results/public/experiments';
+
+const [, , configArg] = process.argv;
+
+if (!configArg) {
+  clack.log.error(`Usage: pnpm experiment <config.json>`);
+  process.exit(1);
+}
+
+/**
+ * `pnpm run` moves us to the package directory,
+ * so relative paths from the user's shell need INIT_CWD to resolve.
+ */
+const configPath = path.resolve(
+  process.env['INIT_CWD'] ?? process.cwd(),
+  configArg,
+);
+const config: ExperimentConfig = JSON.parse(
+  await fs.readFile(configPath, 'utf8'),
+);
+
+validate(config);
+
+clack.intro(`Experiment "${config.name}" for ${config.framework}`);
+
+const tarballs = new Map<string, string>();
+
+for (const build of config.builds) {
+  tarballs.set(build.label, await buildTarball(build));
+}
+
+for (const build of config.builds) {
+  await benchmark(build, tarballs.get(build.label)!);
+}
+
+clack.outro(
+  `Saved ${config.builds.map((build) => experimentFile(build)).join(', ')}`,
+);
+
+function validate(config: ExperimentConfig) {
+  assert(config.name, `The config needs a "name"`);
+  assert(
+    existsSync(path.join('frameworks', config.framework ?? '')),
+    `No frameworks/${config.framework} folder for "framework"`,
+  );
+  assert(config.build?.length, `The config needs "build" commands`);
+  assert(
+    config.builds?.length,
+    `The config needs at least one entry in "builds"`,
+  );
+
+  const labels = new Set<string>();
+
+  for (const build of config.builds) {
+    assert(build.label, `Every build needs a "label"`);
+    assert(
+      /^[\w.-]+$/.test(build.label),
+      `Label "${build.label}" names a file: use letters, digits, ".", "-", or "_"`,
+    );
+    assert(!labels.has(build.label), `Label "${build.label}" is used twice`);
+    assert(
+      Boolean(build.ref) !== Boolean(build.pr),
+      `Build "${build.label}" needs exactly one of "ref" or "pr"`,
+    );
+    assert(
+      !build.ref || config.repo,
+      `Build "${build.label}" has a "ref", so the config needs a "repo"`,
+    );
+
+    labels.add(build.label);
+  }
+}
+
+function experimentFile(build: BuildConfig) {
+  return `${EXPERIMENTS_DIR}/${config.name}-${build.label}.json`;
+}
+
+function sourceOf(build: BuildConfig): Source {
+  if (build.ref) {
+    return { repoUrl: config.repo!, refspec: build.ref };
+  }
+
+  const parsed = build
+    .pr!.trim()
+    .replace(/^(https?:\/\/)?(www\.)?github\.com\//, '')
+    .match(/^(?<owner>[\w.-]+)\/(?<repo>[\w.-]+)(?:\/pull\/|#)(?<number>\d+)/);
+
+  assert(
+    parsed?.groups,
+    `Build "${build.label}": "${build.pr}" is not a pull request link`,
+  );
+
+  const { owner, repo, number } = parsed.groups;
+  const repoUrl = `https://github.com/${owner}/${repo}`;
+
+  return {
+    repoUrl,
+    refspec: `pull/${number}/head`,
+    pr: { number: Number(number), url: `${repoUrl}/pull/${number}` },
+  };
+}
+
+/**
+ * One clone per repo, re-used across builds and experiments,
+ * so later runs only fetch what changed.
+ */
+async function checkout(source: Source) {
+  const name = source.repoUrl
+    .replace(/^https:\/\/github\.com\//, '')
+    .replace('/', '-');
+  const dir = path.join(CACHE, 'repos', name);
+
+  if (!existsSync(dir)) {
+    await fs.mkdir(path.dirname(dir), { recursive: true });
+    await $({
+      stdio: 'inherit',
+    })`git clone --filter=blob:none ${source.repoUrl} ${dir}`;
+  }
+
+  await $({ cwd: dir, stdio: 'inherit' })`git fetch origin ${source.refspec}`;
+  await $({ cwd: dir })`git checkout --quiet --detach FETCH_HEAD`;
+
+  /** node_modules stays, so the next install is fast. */
+  await $({ cwd: dir })`git clean -fdxq -e node_modules`;
+
+  const { stdout: sha } = await $({ cwd: dir })`git rev-parse HEAD`;
+
+  return { dir, sha };
+}
+
+async function buildTarball(build: BuildConfig) {
+  const source = sourceOf(build);
+
+  clack.log.step(
+    `Building "${build.label}" from ${source.pr?.url ?? `${source.repoUrl} ${source.refspec}`}`,
+  );
+
+  const { dir, sha } = await checkout(source);
+
+  for (const command of config.build) {
+    clack.log.info(`${build.label}: ${command}`);
+    await $({ cwd: dir, shell: true, stdio: 'inherit' })`${command}`;
+  }
+
+  const pattern = config.tarball ?? '*.tgz';
+  const found = await Array.fromAsync(fs.glob(pattern, { cwd: dir }));
+
+  assert(
+    found.length === 1,
+    `Build "${build.label}": expected one ${pattern} in ${dir}, found ${found.length}`,
+  );
+
+  const tarballDir = path.join(CACHE, 'tarballs', config.name);
+  const tarball = path.join(tarballDir, `${build.label}.tgz`);
+
+  await fs.mkdir(tarballDir, { recursive: true });
+  await fs.copyFile(path.join(dir, found[0]!), tarball);
+
+  clack.log.success(
+    `${build.label}: ${sha.slice(0, 10)} -> ${path.relative(process.cwd(), tarball)}`,
+  );
+
+  return tarball;
+}
+
+async function benchmark(build: BuildConfig, tarball: string) {
+  const { framework } = config;
+  const bench = config.bench ?? {};
+  const source = sourceOf(build);
+
+  clack.log.step(`Benchmarking "${build.label}"`);
+
+  await $({ stdio: 'inherit' })`pnpm use-tar-for ${framework} ${tarball}`;
+
+  const flags = [
+    `--framework=${framework}`,
+    `--cpu-throttle=${bench.cpuThrottle ?? 1}`,
+    `--count=${bench.count ?? 10}`,
+    `--timeout=${bench.timeout ?? 60_000}`,
+    '--yes',
+  ];
+
+  for (const name of bench.benches ?? ['all']) {
+    flags.push(`--bench=${name}`);
+  }
+
+  if (bench.headless ?? true) {
+    flags.push('--headless');
+  }
+
+  if (source.pr) {
+    flags.push(`--${framework}=${source.pr.url}`);
+  }
+
+  /**
+   * With `--yes` and no `--file`, the runner writes the next numbered
+   * result set, so the new file is the one that was not there before.
+   */
+  const before = new Set(await fs.readdir(RESULTS_DIR));
+
+  try {
+    await $({ stdio: 'inherit' })`pnpm bench ${flags}`;
+  } finally {
+    /** use-tar-for edits each app's package.json and lockfile. */
+    await $`git checkout --quiet -- frameworks/${framework}`;
+    await fs.rm(path.basename(tarball), { force: true });
+  }
+
+  const created = (await fs.readdir(RESULTS_DIR)).filter(
+    (file) => !before.has(file),
+  );
+
+  assert(
+    created.length === 1,
+    `Expected one new result set in ${RESULTS_DIR}, found ${created.length}`,
+  );
+
+  const from = path.join(RESULTS_DIR, created[0]!);
+  const to = experimentFile(build);
+  const result = JSON.parse(await fs.readFile(from, 'utf8'));
+
+  result.notes = {
+    ...result.notes,
+    [framework]: { ...result.notes?.[framework], variant: build.label },
+  };
+
+  await fs.writeFile(to, JSON.stringify(result, null, 2));
+  await fs.rm(from);
+
+  clack.log.success(`${build.label}: ${to}`);
+}
