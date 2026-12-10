@@ -2,8 +2,8 @@
  * `pnpm experiment <config.json>`
  *
  * Builds one framework from several git refs or PRs, benchmarks each build,
- * and saves each run as its own experiment,
- * `results/public/experiments/<name>-<label>.json`.
+ * and saves all runs as one experiment, `results/public/experiments/<name>.json`.
+ * Each build is its own column, keyed `<framework>@<label>`.
  *
  * See `experiments/ember-example.json` for a config, and the README for
  * what each field does.
@@ -93,13 +93,17 @@ for (const build of config.builds) {
   tarballs.set(build.label, await buildTarball(build));
 }
 
+const runs = [];
+
 for (const build of config.builds) {
-  await benchmark(build, tarballs.get(build.label)!);
+  runs.push({ build, result: await benchmark(build, tarballs.get(build.label)!) });
 }
 
-clack.outro(
-  `Saved ${config.builds.map((build) => experimentFile(build)).join(', ')}`,
-);
+const experimentFile = `${EXPERIMENTS_DIR}/${config.name}.json`;
+
+await fs.writeFile(experimentFile, JSON.stringify(merge(runs), null, 2));
+
+clack.outro(`Saved ${experimentFile}`);
 
 function validate(config: ExperimentConfig) {
   assert(config.name, `The config needs a "name"`);
@@ -133,10 +137,6 @@ function validate(config: ExperimentConfig) {
 
     labels.add(build.label);
   }
-}
-
-function experimentFile(build: BuildConfig) {
-  return `${EXPERIMENTS_DIR}/${config.name}-${build.label}.json`;
 }
 
 function sourceOf(build: BuildConfig): Source {
@@ -289,16 +289,49 @@ async function benchmark(build: BuildConfig, tarball: string) {
   );
 
   const from = path.join(RESULTS_DIR, created[0]!);
-  const to = experimentFile(build);
   const result = JSON.parse(await fs.readFile(from, 'utf8'));
 
-  result.notes = {
-    ...result.notes,
-    [framework]: { ...result.notes?.[framework], variant: build.label },
-  };
-
-  await fs.writeFile(to, JSON.stringify(result, null, 2));
   await fs.rm(from);
 
-  clack.log.success(`${build.label}: ${to}`);
+  clack.log.success(`${build.label}: done`);
+
+  return result;
+}
+
+/**
+ * One result set with a column per build. The first run supplies the
+ * environment and bench info, which every run shares.
+ */
+function merge(runs: Array<{ build: BuildConfig; result: any }>) {
+  const { framework } = config;
+  const merged = structuredClone(runs[0]!.result);
+  const timing = { buildMs: 0, benchmarkMs: 0, totalMs: 0 };
+
+  merged.results = {};
+  merged.notes = {};
+  merged.versionOverrides = {};
+  merged.selections.frameworks = [];
+
+  for (const { build, result } of runs) {
+    const key = `${framework}@${build.label}`;
+
+    merged.results[key] = result.results[framework];
+    merged.notes[key] = {
+      ...result.notes?.[framework],
+      variant: build.label,
+    };
+    merged.selections.frameworks.push(key);
+
+    if (result.versionOverrides?.[framework]) {
+      merged.versionOverrides[key] = result.versionOverrides[framework];
+    }
+
+    timing.buildMs += result.timing?.buildMs ?? 0;
+    timing.benchmarkMs += result.timing?.benchmarkMs ?? 0;
+    timing.totalMs += result.timing?.totalMs ?? 0;
+  }
+
+  merged.timing = timing;
+
+  return merged;
 }

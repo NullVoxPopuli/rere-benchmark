@@ -2,7 +2,7 @@ import { assert, warn } from "@ember/debug";
 
 import { experiments, metadata } from "virtual:result-sets";
 
-import { frameworks, nameOf } from "./frameworks.ts";
+import { frameworks, lookup, nameOf } from "./frameworks.ts";
 
 import type QueryParams from "#services/query-params.ts";
 import type { BenchmarkInfo, Column, Mark, ResultData, ResultSet } from "#types";
@@ -677,7 +677,7 @@ export function dataOf(results: ResultData, benchName: string, percentile: Perce
 
   for (const [framework, benches] of Object.entries(results)) {
     const benchData = benches[benchName];
-    const frameworkInfo = frameworks[framework];
+    const frameworkInfo = lookup(framework);
 
     assert(
       `Could not find bench data for bench ${benchName} and framework ${framework}`,
