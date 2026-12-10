@@ -1,22 +1,20 @@
 {
-  "name": "ember-example",
+  "name": "ember-perf-exploration",
   "framework": "ember",
   "repo": "https://github.com/emberjs/ember.js",
   "build": ["pnpm install --frozen-lockfile", "pnpm build", "pnpm pack"],
   "tarball": "ember-source-*.tgz",
   "bench": {
-    "benches": ["all"],
+    "benches": ["dbmon"],
     "cpuThrottle": 4,
     "count": 10,
     "headless": true,
-    "uncapped": false,
+    "uncapped": true,
     "timeout": 300000
   },
   "builds": [
     { "label": "main", "ref": "main" },
-    {
-      "label": "scheduler",
-      "pr": "https://github.com/emberjs/ember.js/pull/21655"
-    }
+    { "label": "scheduler", "pr": "https://github.com/emberjs/ember.js/pull/21655" },
+    { "label": "perf-spike", "pr": "https://github.com/emberjs/ember.js/pull/21520" }
   ]
 }
