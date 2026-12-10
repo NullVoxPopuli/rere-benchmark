@@ -6,7 +6,7 @@ import { service } from "@ember/service";
 import { FrameworkInfo } from "#components/framework-info.gts";
 import { Variant } from "#components/variant.gts";
 import { Version } from "#components/version.gts";
-import { frameworks } from "#frameworks";
+import { lookup } from "#frameworks";
 import {
   columnsFor,
   formatRunName,
@@ -116,7 +116,7 @@ function sortSmaller(rows: Row[]) {
 }
 
 function colorOf(framework: string) {
-  return frameworks[framework]?.color ?? "#888";
+  return lookup(framework)?.color ?? "#888";
 }
 
 export class Visualize extends Component<{

@@ -7,7 +7,7 @@ import { BoxPlotChart } from "@sgratzl/chartjs-chart-boxplot";
 import { converter, filterBrightness, formatCss } from "culori";
 import { modifier } from "ember-modifier";
 
-import { frameworks } from "#frameworks";
+import { lookup } from "#frameworks";
 import {
   columnsFor,
   effectsBenches,
@@ -51,7 +51,7 @@ function boxData(benchInfo: BenchmarkInfo, columns: Column[]) {
 
     data.push(marks ? samplesOf(marks, benchInfo.measure) : []);
 
-    const baseColor = frameworks[framework]?.color ?? "#888";
+    const baseColor = lookup(framework)?.color ?? "#888";
     const hsl = HSL(baseColor);
 
     if (!hsl) {

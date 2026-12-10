@@ -387,7 +387,7 @@ one source: a `ref` (a branch, tag, or sha in `repo`) or a `pr` (a link, or
 
 | field | default | |
 | --- | --- | --- |
-| `name` | | prefix of every result file |
+| `name` | | name of the result file |
 | `framework` | | a folder in `frameworks/` |
 | `repo` | | where `ref` builds come from; `pr` builds use the PR's repo |
 | `build` | | shell commands, run in order in the checkout |
@@ -403,9 +403,10 @@ All builds finish before the first bench starts, so a broken build stops the
 experiment before it takes any bench time. Clones and tarballs stay in
 `.experiments/`, so later experiments only fetch what changed.
 
-Each build is saved as `results/public/experiments/<name>-<label>.json`. The
-label shows under the framework's name in the results app, and a `pr` build
-links to its PR in place of the version.
+All builds are saved in one file, `results/public/experiments/<name>.json`.
+Each build is a column keyed `<framework>@<label>`. The label shows under the
+framework's name in the results app, and a `pr` build links to its PR in place
+of the version.
 
 ## Roadmap
 

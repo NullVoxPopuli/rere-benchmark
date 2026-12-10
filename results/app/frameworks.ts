@@ -131,7 +131,7 @@ export const frameworks: Record<string, FrameworkInfo> = {
  * have no entry for is a gap in this file, not bad data.
  */
 export function infoFor(name: string): FrameworkInfo {
-  const info = frameworks[name];
+  const info = lookup(name);
 
   if (!info) {
     throw new Error(`Expected ${name} to be one of ${Object.keys(frameworks).join(", ")}`);
@@ -146,5 +146,13 @@ export function infoFor(name: string): FrameworkInfo {
  * builds where the assert above is compiled out.
  */
 export function nameOf(framework: string) {
-  return frameworks[framework]?.name ?? framework;
+  return lookup(framework)?.name ?? framework;
+}
+
+/**
+ * An experiment keys each build as `<framework>@<label>`,
+ * for example `ember@main`, so the part before `@` names the framework.
+ */
+export function lookup(name: string): FrameworkInfo | undefined {
+  return frameworks[name] ?? frameworks[name.split("@")[0] ?? name];
 }
