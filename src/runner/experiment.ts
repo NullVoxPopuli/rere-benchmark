@@ -184,8 +184,13 @@ async function checkout(source: Source) {
   await $({ cwd: dir, stdio: 'inherit' })`git fetch origin ${source.refspec}`;
   await $({ cwd: dir })`git checkout --quiet --detach FETCH_HEAD`;
 
-  /** node_modules stays, so the next install is fast. */
-  await $({ cwd: dir })`git clean -fdxq -e node_modules`;
+  /**
+   * node_modules goes too. A pnpm install over another ref's node_modules
+   * can drop packages from the hidden hoist folder (.pnpm/node_modules),
+   * and ember.js needs @babel/parser from there.
+   * The pnpm store keeps the clean install fast.
+   */
+  await $({ cwd: dir })`git clean -fdxq`;
 
   const { stdout: sha } = await $({ cwd: dir })`git rev-parse HEAD`;
 
