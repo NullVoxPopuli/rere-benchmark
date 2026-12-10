@@ -230,7 +230,12 @@ export function formatRunName(runName: string) {
   const parts: string[] = [];
 
   if (meta.browser) parts.push(browserLabel(meta.browser));
-  if (meta.hz !== undefined) parts.push(`${meta.hz} Hz`);
+
+  if (meta.uncapped) {
+    parts.push("uncapped");
+  } else if (meta.hz !== undefined) {
+    parts.push(`${meta.hz} Hz`);
+  }
 
   if (meta.throttle !== undefined) {
     parts.push(meta.throttle > 1 ? `${meta.throttle}x throttle` : "no throttle");

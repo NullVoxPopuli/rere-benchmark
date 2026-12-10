@@ -4,6 +4,9 @@ node_modules/
 # tarballs copied here by `pnpm use-tar-for`
 *.tgz
 
+# clones and tarballs of `pnpm experiment`
+.experiments/
+
 # common output directories
 .log/
 dist/

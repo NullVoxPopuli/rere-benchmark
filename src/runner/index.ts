@@ -14,6 +14,7 @@ import {
   PROFILE,
   SKIP_BUILD,
   TIMEOUT,
+  UNCAPPED,
 } from './arg.ts';
 import { getBenchInfo } from './bench-info.ts';
 import { chromeLocation } from './environment.ts';
@@ -82,7 +83,12 @@ interface MarkEntry {
   detail?: unknown;
 }
 
-const frameCap = HEADLESS ? 60 : environmentInfo.environment.monitor.hz;
+/** An uncapped run has no ceiling to warn about. */
+const frameCap = UNCAPPED
+  ? undefined
+  : HEADLESS
+    ? 60
+    : environmentInfo.environment.monitor.hz;
 
 function warnIfCapped(
   framework: string,
@@ -242,36 +248,48 @@ async function getMarks(
   return marks;
 }
 
+const chromeArgs = [
+  '--window-size=1280,800',
+  /**
+   * Chrome throttles timers, backgrounds renderers, and drops
+   * requestAnimationFrame to a crawl for windows it thinks nobody is
+   * looking at. Headed runs are the default here, so anything the user
+   * puts in front of the benchmark window -- or any occlusion at all --
+   * would otherwise land in the results as a slow framework.
+   */
+  '--disable-background-timer-throttling',
+  '--disable-backgrounding-occluded-windows',
+  '--disable-renderer-backgrounding',
+  /**
+   * A profile-wide first-run/default-browser prompt, and any extension,
+   * is work the benchmark did not ask for.
+   */
+  '--disable-extensions',
+  '--no-default-browser-check',
+  '--no-first-run',
+  /**
+   * Gives the page `gc()`, which the benches call before `:start`,
+   * so that the garbage of booting the app is not collected inside the
+   * measurement.
+   */
+  '--js-flags=--expose-gc',
+];
+
+/**
+ * Without a limit, Chrome draws frames as fast as the page can make
+ * them, instead of at 60 fps (headless) or the monitor's refresh rate.
+ * This shows how much headroom a framework has for 120 Hz and 240 Hz
+ * screens.
+ */
+if (UNCAPPED) {
+  chromeArgs.push('--disable-frame-rate-limit');
+}
+
 const browser = await puppeteer.launch({
   executablePath: chromeLocation,
   headless: HEADLESS,
   defaultViewport: { width: 1280, height: 720 },
-  args: [
-    '--window-size=1280,800',
-    /**
-     * Chrome throttles timers, backgrounds renderers, and drops
-     * requestAnimationFrame to a crawl for windows it thinks nobody is
-     * looking at. Headed runs are the default here, so anything the user
-     * puts in front of the benchmark window -- or any occlusion at all --
-     * would otherwise land in the results as a slow framework.
-     */
-    '--disable-background-timer-throttling',
-    '--disable-backgrounding-occluded-windows',
-    '--disable-renderer-backgrounding',
-    /**
-     * A profile-wide first-run/default-browser prompt, and any extension,
-     * is work the benchmark did not ask for.
-     */
-    '--disable-extensions',
-    '--no-default-browser-check',
-    '--no-first-run',
-    /**
-     * Gives the page `gc()`, which the benches call before `:start`,
-     * so that the garbage of booting the app is not collected inside the
-     * measurement.
-     */
-    '--js-flags=--expose-gc',
-  ],
+  args: chromeArgs,
 });
 
 const runStart = Date.now();

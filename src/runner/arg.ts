@@ -13,6 +13,7 @@ const [, , ...args] = process.argv;
 export const ALL = 'all';
 
 export const HEADLESS = bool('--headless');
+export const UNCAPPED = bool('--uncapped');
 export const COUNT = int('--count', 10);
 export const CPU_THROTTLE = int('--cpu-throttle', 1);
 export const FRAMEWORK = str('--framework');
@@ -58,6 +59,11 @@ console.log(
       col3('x emulated CPU slowdown'),
     ),
     row(col1('--headless'), col2(HEADLESS), col3('limited to 60 fps')),
+    row(
+      col1('--uncapped'),
+      col2(UNCAPPED),
+      col3('no frame rate limit, headless or headed'),
+    ),
     row(col1('--count'), col2(COUNT), col3('sample count')),
     row(col1('--timeout'), col2(TIMEOUT), col3('ms a single sample may take')),
     row(col1('--framework'), col2(FRAMEWORK), col3(`or '${ALL}'`)),

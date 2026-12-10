@@ -16,6 +16,7 @@ import {
   PROFILE,
   SKIP_BUILD,
   TIMEOUT,
+  UNCAPPED,
 } from './arg.ts';
 
 async function findChrome() {
@@ -122,6 +123,7 @@ export async function getInfo() {
       SKIP_BUILD,
       CPU_THROTTLE,
       HEADLESS,
+      UNCAPPED,
       COUNT,
       FRAMEWORK,
       BENCH_NAME,

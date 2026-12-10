@@ -99,6 +99,10 @@ export interface ResultSet {
      */
     CPU_THROTTLE?: number;
     HEADLESS?: boolean;
+    /**
+     * Chrome ran with `--disable-frame-rate-limit`.
+     */
+    UNCAPPED?: boolean;
     COUNT?: number;
   };
   timing?: {

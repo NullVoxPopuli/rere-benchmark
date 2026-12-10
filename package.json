@@ -19,6 +19,7 @@
     "use-tar-for": "node --experimental-strip-types ./src/runner/use-tar-for.ts",
     "bench": "node --experimental-strip-types ./src/runner/index.ts",
     "bench:add": "node --experimental-strip-types ./src/runner/add.ts",
+    "experiment": "node --experimental-strip-types ./src/runner/experiment.ts",
     "bench:one": "pnpm bench --bench=all --cpu-throttle=8",
     "bench:all": "pnpm bench --framework=all --bench=all --cpu-throttle=8",
     "profile:report": "node --experimental-strip-types ./src/runner/profile-report.ts"

@@ -255,6 +255,7 @@ window you've covered up.
 | `--count` | `10` | samples per bench per framework |
 | `--cpu-throttle` | `1` | emulated CPU slowdown; runs at different settings are not comparable |
 | `--headless` | off | headless caps at 60fps, so the frame-rate bench means less |
+| `--uncapped` | off | no frame rate limit (`--disable-frame-rate-limit`), headless or headed; shows headroom for 120 Hz and 240 Hz screens |
 | `--timeout` | `60000` | ms a single sample may take before the run fails |
 | `--skip-build` | off | re-use an existing build |
 | `--include-prs` | off | record the PRs that landed since the previous result set in the run's notes (from git history; shown in the results app) |
@@ -358,6 +359,53 @@ PR on `emberjs/ember.js` (or just its number). It builds that PR, installs the b
 in every ember app, and opens a draft PR here with the result -- check it out, and
 `pnpm bench`.
 
+
+### Comparing builds from git refs or PRs
+
+```bash
+pnpm experiment experiments/ember-example.json
+```
+
+The config names one framework and a list of builds. Each build has a `label` and
+one source: a `ref` (a branch, tag, or sha in `repo`) or a `pr` (a link, or
+`owner/repo#number`).
+
+```json
+{
+  "name": "ember-example",
+  "framework": "ember",
+  "repo": "https://github.com/emberjs/ember.js",
+  "build": ["pnpm install --frozen-lockfile", "pnpm build", "pnpm pack"],
+  "tarball": "ember-source-*.tgz",
+  "bench": { "benches": ["all"], "cpuThrottle": 4, "count": 10, "headless": true, "uncapped": false, "timeout": 300000 },
+  "builds": [
+    { "label": "main", "ref": "main" },
+    { "label": "scheduler", "pr": "https://github.com/emberjs/ember.js/pull/21655" }
+  ]
+}
+```
+
+| field | default | |
+| --- | --- | --- |
+| `name` | | prefix of every result file |
+| `framework` | | a folder in `frameworks/` |
+| `repo` | | where `ref` builds come from; `pr` builds use the PR's repo |
+| `build` | | shell commands, run in order in the checkout |
+| `tarball` | `*.tgz` | where `build` leaves the tarball, relative to the checkout |
+| `bench.benches` | `["all"]` | bench names, as `--bench` takes them |
+| `bench.cpuThrottle` | `1` | |
+| `bench.count` | `10` | |
+| `bench.headless` | `true` | |
+| `bench.uncapped` | `false` | `--uncapped`: no frame rate limit |
+| `bench.timeout` | `60000` | |
+
+All builds finish before the first bench starts, so a broken build stops the
+experiment before it takes any bench time. Clones and tarballs stay in
+`.experiments/`, so later experiments only fetch what changed.
+
+Each build is saved as `results/public/experiments/<name>-<label>.json`. The
+label shows under the framework's name in the results app, and a `pr` build
+links to its PR in place of the version.
 
 ## Roadmap
 
