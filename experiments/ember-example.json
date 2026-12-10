@@ -13,7 +13,10 @@
     "timeout": 300000
   },
   "builds": [
-    { "label": "main", "ref": "main" },
+    {
+      "label": "main",
+      "ref": "main"
+    },
     {
       "label": "scheduler",
       "pr": "https://github.com/emberjs/ember.js/pull/21655"
@@ -21,6 +24,17 @@
     {
       "label": "perf-spike",
       "pr": "https://github.com/emberjs/ember.js/pull/21520"
+    },
+    {
+      "label": "aot",
+      "pr": "https://github.com/emberjs/ember.js/pull/21649",
+      "setup": ["node experiments/ember-codegen.mjs"]
+    },
+    {
+      "label": "aot-scheduler",
+      "repo": "https://github.com/NullVoxPopuli-ai-agent/ember.js",
+      "ref": "nvp/aot-with-scheduler",
+      "setup": ["node experiments/ember-codegen.mjs"]
     }
   ]
 }

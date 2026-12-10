@@ -30,8 +30,16 @@ interface BuildConfig {
   label: string;
   /** A branch, tag, or sha in `repo`. */
   ref?: string;
+  /** Where this build's `ref` comes from, in place of the config's `repo`. */
+  repo?: string;
   /** A PR link, or `owner/repo#number`. Its repo may differ from `repo`. */
   pr?: string;
+  /**
+   * Shell commands, run in order from the repo root after the build's
+   * tarball is installed. Changes to `frameworks/<framework>` are undone
+   * after the bench.
+   */
+  setup?: string[];
 }
 
 interface ExperimentConfig {
@@ -131,8 +139,8 @@ function validate(config: ExperimentConfig) {
       `Build "${build.label}" needs exactly one of "ref" or "pr"`,
     );
     assert(
-      !build.ref || config.repo,
-      `Build "${build.label}" has a "ref", so the config needs a "repo"`,
+      !build.ref || build.repo || config.repo,
+      `Build "${build.label}" has a "ref", so it or the config needs a "repo"`,
     );
 
     labels.add(build.label);
@@ -141,7 +149,7 @@ function validate(config: ExperimentConfig) {
 
 function sourceOf(build: BuildConfig): Source {
   if (build.ref) {
-    return { repoUrl: config.repo!, refspec: build.ref };
+    return { repoUrl: (build.repo ?? config.repo)!, refspec: build.ref };
   }
 
   const parsed = build
@@ -272,9 +280,17 @@ async function benchmark(build: BuildConfig, tarball: string) {
   const before = new Set(await fs.readdir(RESULTS_DIR));
 
   try {
+    for (const command of build.setup ?? []) {
+      clack.log.info(`${build.label}: ${command}`);
+      await $({ shell: true, stdio: 'inherit' })`${command}`;
+    }
+
     await $({ stdio: 'inherit' })`pnpm bench ${flags}`;
   } finally {
-    /** use-tar-for edits each app's package.json and lockfile. */
+    /**
+     * use-tar-for edits each app's package.json and lockfile,
+     * and `setup` can edit any file in the framework's apps.
+     */
     await $`git checkout --quiet -- frameworks/${framework}`;
     await fs.rm(path.basename(tarball), { force: true });
   }
