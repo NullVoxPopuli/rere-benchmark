@@ -104,7 +104,10 @@ for (const build of config.builds) {
 const runs = [];
 
 for (const build of config.builds) {
-  runs.push({ build, result: await benchmark(build, tarballs.get(build.label)!) });
+  runs.push({
+    build,
+    result: await benchmark(build, tarballs.get(build.label)!),
+  });
 }
 
 const experimentFile = `${EXPERIMENTS_DIR}/${config.name}.json`;
