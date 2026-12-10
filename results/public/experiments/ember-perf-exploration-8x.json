@@ -1,0 +1,341 @@
+{
+  "date": "2026-12-10T23:07:20.018Z",
+  "sha": "ee9328c70f5dfe5591b111bf412ce231b7b9a8fa",
+  "args": {
+    "SKIP_BUILD": false,
+    "CPU_THROTTLE": 8,
+    "HEADLESS": true,
+    "UNCAPPED": true,
+    "COUNT": 10,
+    "FRAMEWORK": "ember",
+    "BENCH_NAME": "DB Monitor w/ chat simulation",
+    "TIMEOUT": 300000
+  },
+  "environment": {
+    "machine": {
+      "os": {
+        "name": "Ubuntu",
+        "version": "26.04.1"
+      },
+      "cpu": "AMD Ryzen 9 7900X",
+      "ram": "65.4 GB"
+    },
+    "monitor": {
+      "hz": 165
+    },
+    "browser": {
+      "name": "Google Chrome",
+      "version": "158.0.8127.88"
+    }
+  },
+  "results": {
+    "ember@main": {
+      "DB Monitor w/ chat simulation": {
+        "app": "dbmon-with-chat",
+        "query": "",
+        "version": "7.6.0-alpha.1",
+        "times": [
+          [
+            {
+              "name": ":start",
+              "at": 372.2000000178814
+            },
+            {
+              "name": "fps",
+              "at": 5819.4000000059605,
+              "detail": 12.556349190012558
+            },
+            {
+              "name": "fps",
+              "at": 10802.40000000596,
+              "detail": 11.201568219550737
+            },
+            {
+              "name": "fps",
+              "at": 15815.09999999404,
+              "detail": 8.240543473891547
+            },
+            {
+              "name": "fps",
+              "at": 20796.80000001192,
+              "detail": 9.654839488293506
+            },
+            {
+              "name": "fps",
+              "at": 25793,
+              "detail": 10.414997596539012
+            },
+            {
+              "name": ":done",
+              "at": 25794.70000001788,
+              "detail": {
+                "checks": 1,
+                "via": "immediate"
+              }
+            }
+          ]
+        ],
+        "measure": "fps",
+        "whatsBetter": "bigger"
+      }
+    },
+    "ember@scheduler": {
+      "DB Monitor w/ chat simulation": {
+        "app": "dbmon-with-chat",
+        "query": "",
+        "version": "7.6.0-alpha.1",
+        "times": [
+          [
+            {
+              "name": ":start",
+              "at": 325.80000001192093
+            },
+            {
+              "name": "fps",
+              "at": 5603.0999999940395,
+              "detail": 28.661909725006012
+            },
+            {
+              "name": "fps",
+              "at": 10599.59999999404,
+              "detail": 36.33808472194338
+            },
+            {
+              "name": "fps",
+              "at": 15615.199999988079,
+              "detail": 35.1144731825752
+            },
+            {
+              "name": "fps",
+              "at": 20605.69999998808,
+              "detail": 31.414450647297752
+            },
+            {
+              "name": "fps",
+              "at": 25594.90000000596,
+              "detail": 42.10526315789474
+            },
+            {
+              "name": ":done",
+              "at": 25597.40000000596,
+              "detail": {
+                "checks": 1,
+                "via": "immediate"
+              }
+            }
+          ]
+        ],
+        "measure": "fps",
+        "whatsBetter": "bigger"
+      }
+    },
+    "ember@perf-spike": {
+      "DB Monitor w/ chat simulation": {
+        "app": "dbmon-with-chat",
+        "query": "",
+        "version": "7.3.0-alpha.1.all-optimizations+60f0fc94",
+        "times": [
+          [
+            {
+              "name": ":start",
+              "at": 362.5
+            },
+            {
+              "name": "fps",
+              "at": 5706.700000017881,
+              "detail": 22.720418216547706
+            },
+            {
+              "name": "fps",
+              "at": 10684.5,
+              "detail": 25.838240596082205
+            },
+            {
+              "name": "fps",
+              "at": 15688,
+              "detail": 25.011004842130536
+            },
+            {
+              "name": "fps",
+              "at": 20721.100000023842,
+              "detail": 21.70897907495627
+            },
+            {
+              "name": "fps",
+              "at": 25683.5,
+              "detail": 23.523734845286217
+            },
+            {
+              "name": ":done",
+              "at": 25685.100000023842,
+              "detail": {
+                "checks": 1,
+                "via": "immediate"
+              }
+            }
+          ]
+        ],
+        "measure": "fps",
+        "whatsBetter": "bigger"
+      }
+    },
+    "ember@aot": {
+      "DB Monitor w/ chat simulation": {
+        "app": "dbmon-with-chat",
+        "query": "",
+        "version": "7.6.0-alpha.1",
+        "times": [
+          [
+            {
+              "name": ":start",
+              "at": 425.59999999403954
+            },
+            {
+              "name": "fps",
+              "at": 5892.399999976158,
+              "detail": 20.109989329393414
+            },
+            {
+              "name": "fps",
+              "at": 10876.699999988079,
+              "detail": 25.884383088869715
+            },
+            {
+              "name": "fps",
+              "at": 15861,
+              "detail": 21.24078230201988
+            },
+            {
+              "name": "fps",
+              "at": 20861.09999999404,
+              "detail": 12.347678231650542
+            },
+            {
+              "name": "fps",
+              "at": 25891.09999999404,
+              "detail": 14.237301730533996
+            },
+            {
+              "name": ":done",
+              "at": 25894.29999998212,
+              "detail": {
+                "checks": 1,
+                "via": "immediate"
+              }
+            }
+          ]
+        ],
+        "measure": "fps",
+        "whatsBetter": "bigger"
+      }
+    },
+    "ember@aot-scheduler": {
+      "DB Monitor w/ chat simulation": {
+        "app": "dbmon-with-chat",
+        "query": "",
+        "version": "7.6.0-alpha.1",
+        "times": [
+          [
+            {
+              "name": ":start",
+              "at": 375.69999998807907
+            },
+            {
+              "name": "fps",
+              "at": 5656,
+              "detail": 17.948194982663676
+            },
+            {
+              "name": "fps",
+              "at": 10639.199999988079,
+              "detail": 23.042398012342716
+            },
+            {
+              "name": "fps",
+              "at": 15650.699999988079,
+              "detail": 23.56143237259562
+            },
+            {
+              "name": "fps",
+              "at": 20633.90000000596,
+              "detail": 23.869220740146424
+            },
+            {
+              "name": "fps",
+              "at": 25658.19999998808,
+              "detail": 23.372488968588186
+            },
+            {
+              "name": ":done",
+              "at": 25660.59999999404,
+              "detail": {
+                "checks": 1,
+                "via": "immediate"
+              }
+            }
+          ]
+        ],
+        "measure": "fps",
+        "whatsBetter": "bigger"
+      }
+    }
+  },
+  "selections": {
+    "benches": [
+      "DB Monitor w/ chat simulation"
+    ],
+    "frameworks": [
+      "ember@main",
+      "ember@scheduler",
+      "ember@perf-spike",
+      "ember@aot",
+      "ember@aot-scheduler"
+    ]
+  },
+  "benchmarkInfo": [
+    {
+      "name": "DB Monitor w/ chat simulation",
+      "app": "dbmon-with-chat",
+      "query": "",
+      "measure": "fps",
+      "whatsBetter": "bigger",
+      "units": "FPS"
+    }
+  ],
+  "timing": {
+    "buildMs": 15356,
+    "benchmarkMs": 129439,
+    "totalMs": 144797
+  },
+  "notes": {
+    "ember@main": {
+      "variant": "main"
+    },
+    "ember@scheduler": {
+      "variant": "scheduler"
+    },
+    "ember@perf-spike": {
+      "variant": "perf-spike"
+    },
+    "ember@aot": {
+      "variant": "aot"
+    },
+    "ember@aot-scheduler": {
+      "variant": "aot-scheduler"
+    }
+  },
+  "versionOverrides": {
+    "ember@scheduler": {
+      "number": 21655,
+      "url": "https://github.com/emberjs/ember.js/pull/21655"
+    },
+    "ember@perf-spike": {
+      "number": 21520,
+      "url": "https://github.com/emberjs/ember.js/pull/21520"
+    },
+    "ember@aot": {
+      "number": 21649,
+      "url": "https://github.com/emberjs/ember.js/pull/21649"
+    }
+  }
+}
