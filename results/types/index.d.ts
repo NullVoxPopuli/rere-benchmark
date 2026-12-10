@@ -34,6 +34,11 @@ declare module "virtual:result-sets" {
      * 1 means the run was not throttled.
      */
     throttle?: number;
+    /**
+     * The run had no frame rate limit (`args.UNCAPPED`), so the monitor's
+     * refresh rate did not limit it.
+     */
+    uncapped?: boolean;
   }
   export const metadata: Record<string, ResultSetMeta | undefined>;
 }

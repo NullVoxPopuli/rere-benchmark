@@ -48,6 +48,7 @@ interface ExperimentConfig {
     cpuThrottle?: number;
     count?: number;
     headless?: boolean;
+    uncapped?: boolean;
     timeout?: number;
   };
   builds: BuildConfig[];
@@ -249,6 +250,10 @@ async function benchmark(build: BuildConfig, tarball: string) {
 
   if (bench.headless ?? true) {
     flags.push('--headless');
+  }
+
+  if (bench.uncapped) {
+    flags.push('--uncapped');
   }
 
   if (source.pr) {

@@ -9,6 +9,7 @@
     "cpuThrottle": 4,
     "count": 10,
     "headless": true,
+    "uncapped": false,
     "timeout": 300000
   },
   "builds": [

@@ -119,6 +119,7 @@ clack.log.info(
     `  count:        ${recordedArgs.COUNT ?? 10}`,
     `  timeout:      ${recordedArgs.TIMEOUT ?? 60_000}`,
     `  headless:     ${recordedArgs.HEADLESS ?? false}`,
+    `  uncapped:     ${recordedArgs.UNCAPPED ?? false}`,
     `  benches:      ${file.selections?.benches?.length ?? '(unknown)'}`,
     `  frameworks:   ${already.join(', ') || '(none yet)'}`,
   ].join('\n'),
@@ -153,6 +154,10 @@ const flags = [
 
 if (recordedArgs.HEADLESS) {
   flags.push('--headless');
+}
+
+if (recordedArgs.UNCAPPED) {
+  flags.push('--uncapped');
 }
 
 const recordedBenches: string[] = file.selections?.benches ?? [];

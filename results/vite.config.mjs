@@ -23,6 +23,7 @@ function metaOf(json) {
   if (typeof environment.machine?.cpu === "string") meta.cpu = environment.machine.cpu;
   if (typeof environment.monitor?.hz === "number") meta.hz = environment.monitor.hz;
   if (typeof json.args?.CPU_THROTTLE === "number") meta.throttle = json.args.CPU_THROTTLE;
+  if (json.args?.UNCAPPED === true) meta.uncapped = true;
 
   const browser = environment.browser ?? {};
 

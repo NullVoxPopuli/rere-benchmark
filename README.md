@@ -255,6 +255,7 @@ window you've covered up.
 | `--count` | `10` | samples per bench per framework |
 | `--cpu-throttle` | `1` | emulated CPU slowdown; runs at different settings are not comparable |
 | `--headless` | off | headless caps at 60fps, so the frame-rate bench means less |
+| `--uncapped` | off | no frame rate limit (`--disable-frame-rate-limit`), headless or headed; shows headroom for 120 Hz and 240 Hz screens |
 | `--timeout` | `60000` | ms a single sample may take before the run fails |
 | `--skip-build` | off | re-use an existing build |
 | `--include-prs` | off | record the PRs that landed since the previous result set in the run's notes (from git history; shown in the results app) |
@@ -376,7 +377,7 @@ one source: a `ref` (a branch, tag, or sha in `repo`) or a `pr` (a link, or
   "repo": "https://github.com/emberjs/ember.js",
   "build": ["pnpm install --frozen-lockfile", "pnpm build", "pnpm pack"],
   "tarball": "ember-source-*.tgz",
-  "bench": { "benches": ["all"], "cpuThrottle": 4, "count": 10, "headless": true, "timeout": 300000 },
+  "bench": { "benches": ["all"], "cpuThrottle": 4, "count": 10, "headless": true, "uncapped": false, "timeout": 300000 },
   "builds": [
     { "label": "main", "ref": "main" },
     { "label": "scheduler", "pr": "https://github.com/emberjs/ember.js/pull/21655" }
@@ -395,6 +396,7 @@ one source: a `ref` (a branch, tag, or sha in `repo`) or a `pr` (a link, or
 | `bench.cpuThrottle` | `1` | |
 | `bench.count` | `10` | |
 | `bench.headless` | `true` | |
+| `bench.uncapped` | `false` | `--uncapped`: no frame rate limit |
 | `bench.timeout` | `60000` | |
 
 All builds finish before the first bench starts, so a broken build stops the
