@@ -7,8 +7,11 @@
  * - precision displayed to 1 decimal place instead of 6
  * - padding to 5 characters to prevent jitter
  * - samples are read from the frame timestamps directly, not parsed back
- *   out of the overlay's rendered text (which is repainted at most every
- *   50ms and rounded to 1 decimal place)
+ *   out of the overlay's rendered text (which is rounded to 1 decimal place)
+ * - the overlay is written on every frame: with `--disable-frame-rate-limit`,
+ *   Chrome only makes the next frame right away when a requestAnimationFrame
+ *   callback changes the DOM. Changes from worker messages alone stop near
+ *   120 fps.
  */
 
 const ms_1s = 1000;
@@ -75,9 +78,6 @@ export function setupFPS() {
 
   /** @type {number | undefined} */
   let prevTime;
-  /** @type {number | undefined} */
-  let lastRender;
-
   const update = (/** @type {number | undefined} */ time) => {
     window.requestAnimationFrame(update);
     if (time === undefined) return;
@@ -95,21 +95,18 @@ export function setupFPS() {
 
     const fps = prevTime !== undefined ? ms_1s / (time - prevTime) : 0;
 
-    if (lastRender === undefined || time - lastRender >= 50) {
-      const avg1s = rollingAvg(frameTimes, ms_1s, fps);
-      const avg5s = rollingAvg(frameTimes, ms_5s, fps);
+    const avg1s = rollingAvg(frameTimes, ms_1s, fps);
+    const avg5s = rollingAvg(frameTimes, ms_5s, fps);
 
-      el.textContent =
-        'fps    ' +
-        fps.toFixed(1).padStart(5) +
-        '\n' +
-        '1s avg ' +
-        avg1s.toFixed(1).padStart(5) +
-        '\n' +
-        '5s avg ' +
-        avg5s.toFixed(1).padStart(5);
-      lastRender = time;
-    }
+    el.textContent =
+      'fps    ' +
+      fps.toFixed(1).padStart(5) +
+      '\n' +
+      '1s avg ' +
+      avg1s.toFixed(1).padStart(5) +
+      '\n' +
+      '5s avg ' +
+      avg5s.toFixed(1).padStart(5);
 
     prevTime = time;
   };
