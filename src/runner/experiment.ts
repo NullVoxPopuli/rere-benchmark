@@ -15,6 +15,7 @@
  * it prints the runner's flag table for the flags of *this* process.
  */
 import assert from 'node:assert';
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -69,6 +70,8 @@ interface Source {
 }
 
 const CACHE = path.resolve('.experiments');
+const BUILD_CACHE = path.join(CACHE, 'builds');
+const BUILD_TTL_MS = 2 * 24 * 60 * 60 * 1000;
 const RESULTS_DIR = 'results/public/results';
 const EXPERIMENTS_DIR = 'results/public/experiments';
 
@@ -94,6 +97,8 @@ const config: ExperimentConfig = JSON.parse(
 validate(config);
 
 clack.intro(`Experiment "${config.name}" for ${config.framework}`);
+
+await pruneExpiredBuilds();
 
 const tarballs = new Map<string, string>();
 
@@ -179,7 +184,7 @@ function sourceOf(build: BuildConfig): Source {
  * One clone per repo, re-used across builds and experiments,
  * so later runs only fetch what changed.
  */
-async function checkout(source: Source) {
+async function fetchSource(source: Source) {
   const name = source.repoUrl
     .replace(/^https:\/\/github\.com\//, '')
     .replace('/', '-');
@@ -193,7 +198,29 @@ async function checkout(source: Source) {
   }
 
   await $({ cwd: dir, stdio: 'inherit' })`git fetch origin ${source.refspec}`;
-  await $({ cwd: dir })`git checkout --quiet --detach FETCH_HEAD`;
+
+  const { stdout: sha } = await $({ cwd: dir })`git rev-parse FETCH_HEAD`;
+
+  return { dir, sha };
+}
+
+async function checkout(dir: string, sha: string) {
+  const { stdout: head } = await $({ cwd: dir })`git rev-parse HEAD`;
+  const { stdout: changes } = await $({
+    cwd: dir,
+  })`git status --porcelain --untracked-files=no`;
+
+  if (head === sha && changes === '') {
+    /**
+     * The same commit as the last build, so its node_modules stays.
+     * The build's own install command checks it.
+     */
+    await $({ cwd: dir })`git clean -fdxq -e node_modules`;
+
+    return;
+  }
+
+  await $({ cwd: dir })`git checkout --quiet --force --detach ${sha}`;
 
   /**
    * node_modules goes too. A pnpm install over another ref's node_modules
@@ -202,10 +229,41 @@ async function checkout(source: Source) {
    * The pnpm store keeps the clean install fast.
    */
   await $({ cwd: dir })`git clean -fdxq`;
+}
 
-  const { stdout: sha } = await $({ cwd: dir })`git rev-parse HEAD`;
+/**
+ * A commit and the build commands decide the tarball,
+ * so a later run with the same pair skips the build.
+ */
+function cachedTarballPath(sha: string) {
+  const recipe = createHash('sha256')
+    .update(JSON.stringify([config.build, config.tarball]))
+    .digest('hex')
+    .slice(0, 12);
 
-  return { dir, sha };
+  return path.join(BUILD_CACHE, `${sha}-${recipe}.tgz`);
+}
+
+/**
+ * Old builds expire, so a toolchain change that the commit does not
+ * show (a new Node, a new pnpm, a moved dependency) cannot hide forever.
+ */
+async function isFresh(file: string) {
+  const stat = await fs.stat(file).catch(() => undefined);
+
+  return stat !== undefined && Date.now() - stat.mtimeMs < BUILD_TTL_MS;
+}
+
+async function pruneExpiredBuilds() {
+  if (!existsSync(BUILD_CACHE)) return;
+
+  for (const file of await fs.readdir(BUILD_CACHE)) {
+    const full = path.join(BUILD_CACHE, file);
+
+    if (!(await isFresh(full))) {
+      await fs.rm(full, { force: true });
+    }
+  }
 }
 
 async function buildTarball(build: BuildConfig) {
@@ -215,7 +273,25 @@ async function buildTarball(build: BuildConfig) {
     `Building "${build.label}" from ${source.pr?.url ?? `${source.repoUrl} ${source.refspec}`}`,
   );
 
-  const { dir, sha } = await checkout(source);
+  const { dir, sha } = await fetchSource(source);
+  const cached = cachedTarballPath(sha);
+
+  const tarballDir = path.join(CACHE, 'tarballs', config.name);
+  const tarball = path.join(tarballDir, `${build.label}.tgz`);
+
+  await fs.mkdir(tarballDir, { recursive: true });
+
+  if (await isFresh(cached)) {
+    await fs.copyFile(cached, tarball);
+
+    clack.log.success(
+      `${build.label}: ${sha.slice(0, 10)} already built -> ${path.relative(process.cwd(), tarball)}`,
+    );
+
+    return tarball;
+  }
+
+  await checkout(dir, sha);
 
   for (const command of config.build) {
     clack.log.info(`${build.label}: ${command}`);
@@ -230,11 +306,9 @@ async function buildTarball(build: BuildConfig) {
     `Build "${build.label}": expected one ${pattern} in ${dir}, found ${found.length}`,
   );
 
-  const tarballDir = path.join(CACHE, 'tarballs', config.name);
-  const tarball = path.join(tarballDir, `${build.label}.tgz`);
-
-  await fs.mkdir(tarballDir, { recursive: true });
-  await fs.copyFile(path.join(dir, found[0]!), tarball);
+  await fs.mkdir(BUILD_CACHE, { recursive: true });
+  await fs.copyFile(path.join(dir, found[0]!), cached);
+  await fs.copyFile(cached, tarball);
 
   clack.log.success(
     `${build.label}: ${sha.slice(0, 10)} -> ${path.relative(process.cwd(), tarball)}`,
