@@ -1,12 +1,12 @@
 {
-  "name": "ember-perf-exploration",
+  "name": "ember-perf-exploration-8x",
   "framework": "ember",
   "repo": "https://github.com/emberjs/ember.js",
   "build": ["pnpm install --frozen-lockfile", "pnpm build", "pnpm pack"],
   "tarball": "ember-source-*.tgz",
   "bench": {
     "benches": ["DB Monitor w/ chat simulation"],
-    "cpuThrottle": 4,
+    "cpuThrottle": 8,
     "count": 10,
     "headless": true,
     "uncapped": true,
