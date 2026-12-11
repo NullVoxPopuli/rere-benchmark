@@ -372,6 +372,10 @@ one source: a `ref` (a branch, tag, or sha in `repo`) or a `pr` (a link, or
 `setup` commands that run from the repo root after its tarball is installed.
 The runner undoes changes to `frameworks/<framework>` after the build's bench.
 
+Clones and builds stay in `.experiments/` between runs. A build whose commit and
+`build` commands match an earlier one re-uses that tarball for up to 2 days.
+If the clone is already at the build's commit, its `node_modules` stays.
+
 ```json
 {
   "name": "ember-example",
